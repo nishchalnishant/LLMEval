@@ -20,8 +20,6 @@ def _cell_color(metric: str, value: float) -> str:
     hi, lo = THRESHOLDS.get(metric, (None, None))
     if hi is None:
         return "#ffffff"
-    if metric == "avg_latency_ms":
-        return "#ffffff"
     if value >= hi:
         return "#c6efce"
     if value >= lo:
@@ -34,7 +32,10 @@ def generate_reports(summary: dict, n_samples: int) -> None:
         "timestamp": datetime.utcnow().isoformat(),
         "n_samples": n_samples,
         "models": {
-            name: {k: v for k, v in data.items() if k in METRICS}
+            name: {
+                **{k: v for k, v in data.items() if k in METRICS},
+                "adversarial_by_category": data.get("adversarial_by_category", {}),
+            }
             for name, data in summary.items()
         },
     }

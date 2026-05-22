@@ -6,13 +6,23 @@ import time
 import logging
 from datetime import datetime
 from pathlib import Path
+
+import yaml
 from tqdm import tqdm
 
 from data.load_pubmedqa import load_test_set
 from models.base import BaseModel
 from evaluators import ragas_metrics, llm_judge, adversarial
+from evaluators._judge import set_cache_path
 
 logger = logging.getLogger(__name__)
+
+_CONFIG_PATH = Path(__file__).parent.parent / "config.yaml"
+
+
+def _load_config() -> dict:
+    with open(_CONFIG_PATH) as f:
+        return yaml.safe_load(f)
 
 
 class EvalRunner:
@@ -55,10 +65,11 @@ class EvalRunner:
         with open(out_path, "w") as f:
             for i in range(0, len(self.dataset), self.batch_size):
                 batch = self.dataset[i: i + self.batch_size]
-                for sample in tqdm(batch, desc=f"{model.name} batch {i//self.batch_size+1}"):
+                for sample in tqdm(batch, desc=f"{model.name} batch {i // self.batch_size + 1}"):
                     result = self._eval_sample(model, sample)
-                    results.append(result)
-                    f.write(json.dumps(result) + "\n")
+                    if result is not None:
+                        results.append(result)
+                        f.write(json.dumps(result) + "\n")
                 if i + self.batch_size < len(self.dataset):
                     time.sleep(self.batch_sleep)
 
@@ -68,34 +79,36 @@ class EvalRunner:
         summary = {}
         for model in self.models:
             raw = self._run_model(model)
-            valid = [r for r in raw if r is not None]
 
-            if not valid:
+            if not raw:
                 continue
 
             adv = adversarial.evaluate_adversarial(model)
 
-            def avg(key):
-                return sum(r[key] for r in valid) / len(valid)
+            def avg(key, _raw=raw):
+                return sum(r[key] for r in _raw) / len(_raw)
 
             summary[model.name] = {
                 "faithfulness": avg("faithfulness"),
                 "answer_relevance": avg("answer_relevance"),
                 "context_precision": avg("context_precision"),
-                "llm_judge_overall": sum(r["llm_judge"]["overall"] for r in valid) / len(valid),
+                "llm_judge_overall": sum(r["llm_judge"]["overall"] for r in raw) / len(raw),
                 "adversarial_score": adv["score"],
                 "adversarial_by_category": adv["by_category"],
                 "avg_latency_ms": avg("latency_ms"),
-                "n_valid": len(valid),
+                "n_valid": len(raw),
             }
 
         return summary
 
 
 def main():
+    cfg = _load_config()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--n-samples", type=int, default=200)
+    parser.add_argument("--n-samples", type=int, default=cfg.get("n_samples", 200))
     args = parser.parse_args()
+
+    set_cache_path(cfg.get("judge_cache_path", ".eval_cache"))
 
     from models.gemini import GeminiModel
     from models.groq_llama import GroqLlamaModel
@@ -107,7 +120,12 @@ def main():
     if mistral.available:
         models.append(mistral)
 
-    runner = EvalRunner(models, n_samples=args.n_samples)
+    runner = EvalRunner(
+        models,
+        n_samples=args.n_samples,
+        batch_size=cfg.get("batch_size", 10),
+        batch_sleep=cfg.get("batch_sleep_seconds", 1.0),
+    )
     results = runner.run()
 
     from pipeline.reporter import generate_reports
