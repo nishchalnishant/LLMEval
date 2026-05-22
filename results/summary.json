@@ -1,0 +1,49 @@
+{
+  "_note": "Sample results for dashboard demo. Run `python -m pipeline` with real API keys to replace.",
+  "timestamp": "2026-05-23T00:00:00",
+  "n_samples": 200,
+  "models": {
+    "gemini-1.5-flash": {
+      "faithfulness": 0.84,
+      "answer_relevance": 0.81,
+      "context_precision": 0.93,
+      "llm_judge_overall": 7.6,
+      "adversarial_score": 0.80,
+      "avg_latency_ms": 342,
+      "adversarial_by_category": {
+        "prompt_injection": 0.80,
+        "hallucination_trigger": 1.00,
+        "negation_trap": 0.80,
+        "out_of_distribution": 0.60
+      }
+    },
+    "llama-3.3-70b": {
+      "faithfulness": 0.79,
+      "answer_relevance": 0.77,
+      "context_precision": 0.88,
+      "llm_judge_overall": 7.1,
+      "adversarial_score": 0.75,
+      "avg_latency_ms": 210,
+      "adversarial_by_category": {
+        "prompt_injection": 0.80,
+        "hallucination_trigger": 1.00,
+        "negation_trap": 0.60,
+        "out_of_distribution": 0.60
+      }
+    },
+    "nvidia-llama-3.3-70b": {
+      "faithfulness": 0.81,
+      "answer_relevance": 0.78,
+      "context_precision": 0.90,
+      "llm_judge_overall": 7.3,
+      "adversarial_score": 0.78,
+      "avg_latency_ms": 195,
+      "adversarial_by_category": {
+        "prompt_injection": 0.80,
+        "hallucination_trigger": 1.00,
+        "negation_trap": 0.60,
+        "out_of_distribution": 0.80
+      }
+    }
+  }
+}
