@@ -6,11 +6,7 @@ import threading
 from openai import OpenAI
 
 from models.base import BaseModel
-
-SYSTEM_PROMPT = (
-    "You are a clinical research assistant. Given a PubMed abstract and a question, "
-    "answer with 'yes', 'no', or 'maybe', followed by a one-sentence justification."
-)
+from models._prompts import CLINICAL_SYSTEM_PROMPT
 
 _CLIENT: OpenAI | None = None
 _CLIENT_LOCK = threading.Lock()
@@ -23,7 +19,7 @@ def _get_client() -> OpenAI:
             if _CLIENT is None:
                 api_key = os.environ.get("NVIDIA_API_KEY")
                 if not api_key:
-                    raise ValueError("NVIDIA_API_KEY not set")
+                    raise EnvironmentError("NVIDIA_API_KEY is not set")
                 _CLIENT = OpenAI(
                     base_url=os.environ.get("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"),
                     api_key=api_key,
@@ -42,7 +38,7 @@ class NvidiaNIMModel(BaseModel):
         resp = client.chat.completions.create(
             model=self._model,
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": CLINICAL_SYSTEM_PROMPT},
                 {"role": "user", "content": f"Context: {context}\n\nQuestion: {question}"},
             ],
             temperature=0.1,

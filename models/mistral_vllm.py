@@ -1,10 +1,6 @@
 import httpx
 from models.base import BaseModel
-
-SYSTEM_PROMPT = (
-    "You are a clinical research assistant. Given a PubMed abstract and a question, "
-    "answer with 'yes', 'no', or 'maybe', followed by a one-sentence justification."
-)
+from models._prompts import CLINICAL_SYSTEM_PROMPT
 
 
 class MistralVLLMModel(BaseModel):
